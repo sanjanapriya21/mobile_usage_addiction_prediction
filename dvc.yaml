@@ -1,0 +1,9 @@
+stages:
+  train:
+    cmd: python src/train.py
+    deps:
+      - src/train.py
+      - data/sprint1_preprocessed_df.pkl
+    outs:
+      - models/mobile_usage_addiction_final_model.pkl
+      - reports/model_comparison.csv
