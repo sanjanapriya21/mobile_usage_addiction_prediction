@@ -1,0 +1,5 @@
+outs:
+- md5: 804a66a256dc04b29390522866d0fa52
+  size: 1458795
+  hash: md5
+  path: sprint1_preprocessed_df.pkl
