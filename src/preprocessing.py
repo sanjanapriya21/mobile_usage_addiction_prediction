@@ -3,11 +3,12 @@ import joblib
 import pandas as pd
 
 from pathlib import Path
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import FunctionTransformer
 
 
-# Find the saved model
+# --------------------------------------------------
+# 1. FIND AND LOAD SAVED MODEL
+# --------------------------------------------------
+
 PROJECT_PATH = Path(__file__).resolve().parent.parent
 
 MODEL_PATH = (
@@ -16,30 +17,45 @@ MODEL_PATH = (
     / "mobile_usage_addiction_final_model.pkl"
 )
 
-
-# Load the saved model bundle
 model_bundle = joblib.load(MODEL_PATH)
 
 model = model_bundle["model"]
-selected_features = model_bundle["selected_features"]
+
+# Get feature names from the saved model bundle
+selected_features = model_bundle["features"]
+
+print("Model loaded successfully!")
+print("Model name:", model_bundle["model_name"])
+print("Number of selected features:", len(selected_features))
 
 
-# Preprocessing function
+# --------------------------------------------------
+# 2. PREPROCESS INPUT DATA
+# --------------------------------------------------
+
 def preprocess_input(input_data):
 
-    input_df = pd.DataFrame(input_data)
+    input_df = pd.DataFrame(input_data).copy()
 
-    missing_features = [
-        feature for feature in selected_features
-        if feature not in input_df.columns
-    ]
+    # Create engineered features
 
-    if missing_features:
-        raise ValueError(
-            f"Missing features: {missing_features}"
-        )
+    input_df["total_entertainment_hours"] = (
+        input_df["time_on_social_media"]
+        + input_df["time_on_gaming"]
+    )
 
-    input_df = input_df[selected_features].copy()
+    input_df["entertainment_usage_ratio"] = (
+        input_df["total_entertainment_hours"]
+        / input_df["daily_usage_hours"].replace(0, 1)
+    )
+
+    input_df["non_educational_usage_hours"] = (
+        input_df["daily_usage_hours"]
+        - input_df["time_on_education"]
+    )
+
+    # Apply the same caps used in your earlier preprocessing,
+    # if these caps were also applied to your training dataset.
 
     caps = {
         "exercise_hours": 3.00,
@@ -49,32 +65,43 @@ def preprocess_input(input_data):
     }
 
     for column, limit in caps.items():
+
         if column in input_df.columns:
+
             input_df[column] = input_df[column].clip(
                 upper=limit
             )
 
+    # Check whether all required model features are available
+
+    missing_features = [
+        feature for feature in selected_features
+        if feature not in input_df.columns
+    ]
+
+    if missing_features:
+
+        raise ValueError(
+            f"Missing features: {missing_features}"
+        )
+
+    # Keep features in the exact training order
+
+    input_df = input_df[selected_features]
+
     return input_df
 
 
-# Build ML Pipeline
-ml_pipeline = Pipeline([
-    (
-        "preprocessing",
-        FunctionTransformer(
-            preprocess_input,
-            validate=False
-        )
-    ),
-    ("model", model)
-])
+# --------------------------------------------------
+# 3. PREDICTION FUNCTION
+# --------------------------------------------------
 
-
-# Prediction function
 def predict_addiction(input_data):
 
     input_df = pd.DataFrame([input_data])
 
-    prediction = ml_pipeline.predict(input_df)
+    processed_input = preprocess_input(input_df)
+
+    prediction = model.predict(processed_input)
 
     return float(prediction[0])

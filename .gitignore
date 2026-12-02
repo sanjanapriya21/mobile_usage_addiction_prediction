@@ -2,3 +2,16 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+# MLflow files
+mlruns/
+mlflow.db
+
+# Runtime logs
+data/monitoring/inference_logs.csv
+
+# Local environment and secrets
+.env
+.streamlit/secrets.toml
+
+# Backup files
+backup_before_dvc/
