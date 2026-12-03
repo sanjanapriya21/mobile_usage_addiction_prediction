@@ -529,6 +529,19 @@ with tab4:
             hide_index=True
         )
 
+        st.markdown("---")
+
+        # Clear prediction history
+        if st.button("🗑️ Clear Prediction History"):
+
+            INFERENCE_LOG_PATH.unlink()
+
+            st.success(
+                "All prediction records have been deleted."
+            )
+
+            st.rerun()
+
     else:
 
         st.info(
@@ -574,4 +587,3 @@ st.caption(
     "Mobile Usage Addiction Prediction | "
     "Machine Learning & MLOps Dashboard"
 )
-
