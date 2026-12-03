@@ -162,11 +162,10 @@ st.markdown(
 # 6. DASHBOARD TABS
 # --------------------------------------------------
 
-tab1, tab2, tab3, tab4, tab5 = st.tabs([
+tab1, tab2, tab3, tab4 = st.tabs([
     "🏠 Overview",
     "🔍 Live Prediction",
     "📊 Model Performance",
-    "⚙️ MLflow Tracking",
     "📈 Data Drift Monitoring"
 ])
 
@@ -392,7 +391,9 @@ with tab2:
                     index=False
                 )
 
-                st.success("Prediction inputs saved for drift monitoring.")
+                st.success(
+                    "Prediction inputs saved for drift monitoring."
+                )
 
             except Exception as log_error:
 
@@ -474,84 +475,10 @@ with tab3:
         )
 
 # --------------------------------------------------
-# TAB 4: MLFLOW TRACKING
+# TAB 4: DATA DRIFT MONITORING
 # --------------------------------------------------
 
 with tab4:
-
-    st.markdown(
-        '<div class="section-heading">MLflow Experiment Tracking</div>',
-        unsafe_allow_html=True
-    )
-
-    st.write("""
-    MLflow is used in this project to track machine learning
-    experiments, hyperparameters, cross-validation scores,
-    evaluation metrics and trained model artifacts.
-    """)
-
-    st.subheader("Experiment Configuration")
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-
-        st.markdown("**Optimization Tool**")
-        st.write("Optuna")
-
-        st.markdown("**Cross Validation**")
-        st.write("5-Fold KFold")
-
-        st.markdown("**Optimization Metric**")
-        st.write("R² Score")
-
-    with col2:
-
-        st.markdown("**Experiment Tracking**")
-        st.write("MLflow")
-
-        st.markdown("**Hyperparameter Trials**")
-        st.write("30 trials per model")
-
-        st.markdown("**Model Algorithms**")
-
-        st.write(
-            "Linear Regression, Decision Tree, "
-            "Random Forest, Gradient Boosting, SVR"
-        )
-
-    st.markdown("---")
-
-    st.subheader("MLflow Tracking Database")
-
-    mlflow_db = PROJECT_PATH / "mlflow.db"
-
-    if mlflow_db.exists():
-
-        st.success("MLflow database found.")
-
-    else:
-
-        st.warning("MLflow database not found.")
-
-    st.markdown("### Open MLflow UI")
-
-    st.code(
-        'mlflow ui --backend-store-uri '
-        '"sqlite:///D:/mobile_usage_addiction_prediction/mlflow.db" '
-        '--port 5000',
-        language="powershell"
-    )
-
-    st.markdown(
-        "[Open MLflow Dashboard](http://localhost:5000)"
-    )
-
-# --------------------------------------------------
-# TAB 5: DATA DRIFT MONITORING
-# --------------------------------------------------
-
-with tab5:
 
     st.markdown(
         '<div class="section-heading">Data Drift Monitoring</div>',
