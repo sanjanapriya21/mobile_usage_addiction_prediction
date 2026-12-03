@@ -25,15 +25,31 @@ PROJECT_PATH = Path(__file__).resolve().parent.parent
 sys.path.append(str(PROJECT_PATH / "src"))
 
 from preprocessing import predict_addiction
+from data_drift import generate_drift_report
 
-MODEL_PATH = PROJECT_PATH / "models" / "mobile_usage_addiction_final_model.pkl"
-REPORT_PATH = PROJECT_PATH / "reports" / "model_comparison.csv"
-DRIFT_REPORT_PATH = PROJECT_PATH / "reports" / "data_drift_report.html"
+MODEL_PATH = (
+    PROJECT_PATH / "models" /
+    "mobile_usage_addiction_final_model.pkl"
+)
+
+REPORT_PATH = (
+    PROJECT_PATH / "reports" /
+    "model_comparison.csv"
+)
+
+DRIFT_REPORT_PATH = (
+    PROJECT_PATH / "reports" /
+    "data_drift_report.html"
+)
 
 # Path for storing prediction inputs
 INFERENCE_LOG_PATH = (
-    PROJECT_PATH / "data" / "monitoring" / "inference_logs.csv"
+    PROJECT_PATH / "data" / "monitoring" /
+    "inference_logs.csv"
 )
+
+# Minimum records required for drift report
+MIN_RECORDS = 30
 
 # --------------------------------------------------
 # 3. CUSTOM CSS
@@ -147,7 +163,9 @@ with st.sidebar:
 # --------------------------------------------------
 
 st.markdown(
-    '<div class="dashboard-title">Mobile Usage Addiction Prediction</div>',
+    '<div class="dashboard-title">'
+    'Mobile Usage Addiction Prediction'
+    '</div>',
     unsafe_allow_html=True
 )
 
@@ -398,7 +416,8 @@ with tab2:
             except Exception as log_error:
 
                 st.warning(
-                    f"Prediction completed, but input logging failed: {log_error}"
+                    f"Prediction completed, but input logging failed: "
+                    f"{log_error}"
                 )
 
             st.markdown("---")
@@ -423,7 +442,9 @@ with tab2:
 with tab3:
 
     st.markdown(
-        '<div class="section-heading">Model Performance Comparison</div>',
+        '<div class="section-heading">'
+        'Model Performance Comparison'
+        '</div>',
         unsafe_allow_html=True
     )
 
@@ -481,7 +502,9 @@ with tab3:
 with tab4:
 
     st.markdown(
-        '<div class="section-heading">Data Drift Monitoring</div>',
+        '<div class="section-heading">'
+        'Data Drift Monitoring'
+        '</div>',
         unsafe_allow_html=True
     )
 
@@ -496,12 +519,16 @@ with tab4:
 
     st.subheader("Incoming Prediction Data")
 
+    # Load incoming prediction records
     if INFERENCE_LOG_PATH.exists():
 
         inference_df = pd.read_csv(INFERENCE_LOG_PATH)
 
-        st.success(
-            f"{len(inference_df)} prediction records saved."
+        record_count = len(inference_df)
+
+        st.metric(
+            label="Total Prediction Records",
+            value=record_count
         )
 
         st.dataframe(
@@ -512,18 +539,59 @@ with tab4:
 
     else:
 
+        record_count = 0
+
         st.info(
-            "No prediction inputs have been saved yet. "
-            "Submit a prediction in the Live Prediction tab first."
+            "No prediction records found. "
+            "Make predictions in the Live Prediction tab first."
         )
+
+    st.markdown("---")
+
+    st.subheader("Generate Latest Drift Report")
+
+    st.write(
+        "At least 30 prediction records are required "
+        "before generating the report."
+    )
+
+    if record_count < MIN_RECORDS:
+
+        st.warning(
+            f"You currently have {record_count} records. "
+            f"You need {MIN_RECORDS - record_count} more records."
+        )
+
+    generate_button = st.button(
+        "📈 Generate Latest Drift Report",
+        disabled=record_count < MIN_RECORDS,
+        use_container_width=True
+    )
+
+    if generate_button:
+
+        try:
+
+            with st.spinner("Generating data drift report..."):
+
+                count, report_path = generate_drift_report()
+
+            st.success(
+                f"Drift report generated successfully using "
+                f"{count} valid prediction records!"
+            )
+
+        except Exception as error:
+
+            st.error(
+                f"Unable to generate drift report: {error}"
+            )
 
     st.markdown("---")
 
     st.subheader("Evidently Data Drift Report")
 
     if DRIFT_REPORT_PATH.exists():
-
-        st.success("Data Drift Report found.")
 
         with open(
             DRIFT_REPORT_PATH,
@@ -542,7 +610,8 @@ with tab4:
     else:
 
         st.info(
-            "The data drift report has not been generated yet."
+            "No drift report is available yet. "
+            "Generate one after collecting 30 prediction records."
         )
 
 # --------------------------------------------------
