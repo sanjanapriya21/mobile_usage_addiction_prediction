@@ -14,8 +14,8 @@ REFERENCE_PATH = PROJECT_PATH / "data" / "sprint1_preprocessed_df.pkl"
 CURRENT_PATH = PROJECT_PATH / "data" / "monitoring" / "inference_logs.csv"
 REPORT_PATH = PROJECT_PATH / "reports" / "data_drift_report.html"
 
+MIN_RECORDS = 30
 
-# Features used by the saved model
 FEATURES = [
     "daily_usage_hours",
     "sleep_hours",
@@ -39,7 +39,6 @@ FEATURES = [
 
 
 def create_engineered_features(df):
-
     df = df.copy()
 
     df["total_entertainment_hours"] = (
@@ -58,74 +57,61 @@ def create_engineered_features(df):
     return df
 
 
-def main():
+def generate_drift_report():
 
-    print("Loading reference training data...")
-
-    reference_df = joblib.load(REFERENCE_PATH)
-
-    print("Loading incoming prediction data...")
+    if not REFERENCE_PATH.exists():
+        raise FileNotFoundError("Reference training dataset not found.")
 
     if not CURRENT_PATH.exists():
-        print("No incoming prediction data found.")
-        return
+        raise FileNotFoundError("No incoming prediction records found.")
 
+    reference_df = joblib.load(REFERENCE_PATH)
     current_df = pd.read_csv(CURRENT_PATH)
 
-    if len(current_df) < 30:
-        print(
-            f"Only {len(current_df)} prediction records found. "
-            "Collect at least 30 records before generating the report."
+    if len(current_df) < MIN_RECORDS:
+        raise ValueError(
+            f"Only {len(current_df)} records found. "
+            f"At least {MIN_RECORDS} records are required."
         )
-        return
 
-    # Create the same engineered features
     reference_df = create_engineered_features(reference_df)
     current_df = create_engineered_features(current_df)
 
-    # Keep only the model input features
     reference_df = reference_df[FEATURES].copy()
     current_df = current_df[FEATURES].copy()
 
-    # Ensure numeric columns have numeric values
     for column in FEATURES:
         reference_df[column] = pd.to_numeric(
             reference_df[column], errors="coerce"
         )
-
         current_df[column] = pd.to_numeric(
             current_df[column], errors="coerce"
         )
 
-    # Remove missing values
     reference_df = reference_df.dropna()
     current_df = current_df.dropna()
 
-    if len(reference_df) == 0 or len(current_df) == 0:
-        print("Not enough valid data to generate the drift report.")
-        return
+    if reference_df.empty or current_df.empty:
+        raise ValueError("Not enough valid data to generate the report.")
 
-    print("Generating Evidently data drift report...")
-
-    report = Report(
-        metrics=[
-            DataDriftPreset()
-        ]
-    )
+    report = Report(metrics=[DataDriftPreset()])
 
     snapshot = report.run(
         current_data=current_df,
         reference_data=reference_df
     )
 
-    # Save HTML report
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
-
     snapshot.save_html(str(REPORT_PATH))
 
-    print("Data drift report generated successfully!")
-    print("Report location:", REPORT_PATH)
+    return len(current_df), REPORT_PATH
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        count, report_path = generate_drift_report()
+        print(f"Report generated using {count} valid records.")
+        print("Report location:", report_path)
+
+    except Exception as error:
+        print("Drift report generation failed:", error)
